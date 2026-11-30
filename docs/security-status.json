@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "label": "scanned 2026-11-23",
-  "message": "no fixable High or Critical, 5 unfixed",
-  "color": "yellow"
+  "label": "scanned 2026-11-30",
+  "message": "6 High or Critical, action needed",
+  "color": "red"
 }
