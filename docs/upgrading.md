@@ -65,6 +65,9 @@ image:
   tag: 12.0.2
 ```
 
+Images from 12.0.3 on have no shell and need chart 0.3.0 or later. Earlier charts
+run shell commands in the image and fail to start with them.
+
 For a fully reproducible deployment, set `image.digest` instead. It takes
 precedence over the tag.
 

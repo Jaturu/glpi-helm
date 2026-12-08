@@ -10,12 +10,12 @@
 # Needs: helm, docker, python3 with PyYAML.
 #
 #   tests/nginx-test.sh
-#   PHP_IMAGE=php:8.4-fpm-alpine tests/nginx-test.sh
+#   PHP_IMAGE=php:8.5-fpm-alpine tests/nginx-test.sh
 set -uo pipefail
 
 cd "$(dirname "$0")/.." || exit 2
 CHART=charts/glpi
-PHP_IMAGE=${PHP_IMAGE:-php:8.4-fpm-alpine}
+PHP_IMAGE=${PHP_IMAGE:-php:8.5-fpm-alpine}
 
 for tool in helm docker python3; do
   command -v "$tool" >/dev/null || { echo "missing: $tool" >&2; exit 2; }

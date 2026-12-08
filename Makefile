@@ -1,22 +1,22 @@
-# Single source of the GLPI version: appVersion in Chart.yaml.
+# image/VERSION is the GLPI release the image is built from. The chart's
+# appVersion names the published image it deploys.
 # Recipes use ">" instead of tabs (paste-safe); requires GNU make 3.82+.
 .RECIPEPREFIX = >
 
 CHART       := charts/glpi
-VERSION     := $(shell awk -F'"' '/^appVersion:/ {print $$2}' $(CHART)/Chart.yaml)
+VERSION     := $(shell cat image/VERSION)
 IMAGE       ?= ghcr.io/jaturu/glpi
-LOCAL_TAG   ?= glpi:dev
+LOCAL_TAG   ?= glpi:local
 
 .PHONY: version image lint docs docs-check scan \
         test test-unit test-schema test-scripts lint-files \
         test-image test-nginx test-all
 
-version:            ## Print the GLPI version from Chart.yaml
+version:            ## Print the GLPI version the image is built from
 > @echo $(VERSION)
 
-image:              ## Build the image locally as $(LOCAL_TAG) and $(IMAGE):$(VERSION)
-> @test -n "$(VERSION)" || { echo "appVersion not found in $(CHART)/Chart.yaml" >&2; exit 1; }
-> docker build --build-arg GLPI_VERSION=$(VERSION) -t $(LOCAL_TAG) -t $(IMAGE):$(VERSION) image/
+image:              ## Build the image and its -dev variant as $(LOCAL_TAG) and $(IMAGE):$(VERSION)
+> image/build.sh load $(LOCAL_TAG) $(IMAGE):$(VERSION)
 
 lint:               ## helm lint
 > helm lint $(CHART)
@@ -37,8 +37,9 @@ test-unit:          ## Template unit tests (helm-unittest plugin)
 test-schema:        ## Validate rendered scenarios with kubeconform
 > tests/schema.sh
 
-test-image: image   ## Build the image and run its contract tests
+test-image: image   ## Build the image, run its contract tests and the Compose example
 > IMAGE=$(LOCAL_TAG) tests/image-test.sh
+> IMAGE=$(LOCAL_TAG) tests/compose-test.sh
 
 test-nginx:         ## Run the rendered nginx config in the nginx image next to php-fpm (docker)
 > tests/nginx-test.sh
@@ -47,12 +48,12 @@ test-scripts:       ## Release-report script tests + ruff (pip install -r requir
 > python3 -m pytest -q
 > ruff check scripts tests/scripts
 
-lint-files:         ## shellcheck the test scripts, hadolint the Dockerfile
-> shellcheck -S warning tests/*.sh
-> hadolint image/Dockerfile
+lint-files:         ## shellcheck the test, scan and image build scripts
+> shellcheck -S warning tests/*.sh scripts/*.sh image/*.sh
 
 scan: image         ## Vulnerability report, locally: fixable High+ findings (Grype + Trivy)
 > grype --config .grype-ignore.yaml --only-fixed $(LOCAL_TAG)
-> trivy image --severity HIGH,CRITICAL --ignore-unfixed $(LOCAL_TAG)
+> syft -q $(LOCAL_TAG) -o cyclonedx-json=sbom.cyclonedx.json
+> trivy sbom --severity HIGH,CRITICAL --ignore-unfixed sbom.cyclonedx.json
 
 test-all: test lint-files test-scripts test-nginx test-image   ## Everything

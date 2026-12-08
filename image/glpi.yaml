@@ -1,0 +1,89 @@
+package:
+  name: glpi
+  # image/build.sh writes image/VERSION here.
+  version: "0"
+  epoch: 0
+  description: GLPI IT asset management and service desk, for php-fpm
+  copyright:
+    - license: GPL-3.0-or-later
+  # PHP, every extension GLPI requires or recommends, and pcntl for cron.php. Wolfi compiles filter,
+  # hash, json, libxml, opcache, session, tokenizer and zlib into PHP.
+  dependencies:
+    runtime:
+      - php-${{vars.php}}
+      - php-${{vars.php}}-fpm
+      - php-${{vars.php}}-bcmath
+      - php-${{vars.php}}-bz2
+      - php-${{vars.php}}-ctype
+      - php-${{vars.php}}-curl
+      - php-${{vars.php}}-dom
+      - php-${{vars.php}}-exif
+      - php-${{vars.php}}-fileinfo
+      - php-${{vars.php}}-gd
+      - php-${{vars.php}}-iconv
+      - php-${{vars.php}}-intl
+      - php-${{vars.php}}-ldap
+      - php-${{vars.php}}-mbstring
+      - php-${{vars.php}}-mysqli
+      - php-${{vars.php}}-mysqlnd
+      - php-${{vars.php}}-openssl
+      - php-${{vars.php}}-pcntl
+      - php-${{vars.php}}-phar
+      - php-${{vars.php}}-posix
+      - php-${{vars.php}}-simplexml
+      - php-${{vars.php}}-sodium
+      - php-${{vars.php}}-xml
+      - php-${{vars.php}}-xmlreader
+      - php-${{vars.php}}-xmlwriter
+      - php-${{vars.php}}-zip
+
+vars:
+  # The PHP version in GLPI's own Docker image.
+  php: "8.5"
+  # The release archive and its date. Change both together with image/VERSION.
+  sha256: 7be43a9b472db86506975ccef278e8f1f8164c556b399e057184dae9fdedce02
+  released: "2026-12-02"
+
+environment:
+  contents:
+    repositories:
+      - https://packages.wolfi.dev/os
+    keyring:
+      - https://packages.wolfi.dev/os/wolfi-signing.rsa.pub
+    # Pinned, so the apk can be rebuilt. The watch workflow updates the versions.
+    packages:
+      - busybox=1.38.0-r4
+      - ca-certificates-bundle=20261118-r0
+
+pipeline:
+  # GLPI's own release build, with vendor/ and the compiled front-end assets.
+  - uses: fetch
+    with:
+      uri: https://github.com/glpi-project/glpi/releases/download/${{package.version}}/glpi-${{package.version}}.tgz
+      expected-sha256: ${{vars.sha256}}
+      strip-components: 0
+
+  # Data lives under /var/glpi (see downstream.php), so the in-tree data
+  # directories go. config/ stays as the mount point for local_define.php.
+  - working-directory: glpi
+    runs: |
+      rm -rf files marketplace
+      test -f bin/console && test -f public/index.php && test -d vendor
+      test "$(ls version)" = "${{package.version}}"
+      chmod -R go-w .
+
+  # Source maps only help to debug minified JavaScript, and take 80 MB. Their
+  # manifest lines go too, so GLPI's integrity check does not report them missing.
+  - working-directory: glpi
+    runs: |
+      find public -name '*.map' -type f -delete
+      sed -i '/\.map": "/d' "version/${{package.version}}"
+
+  - runs: |
+      mkdir -p "${{targets.destdir}}/var/www" "${{targets.destdir}}/etc/php/conf.d" \
+        "${{targets.destdir}}/etc/glpi/php.d" "${{targets.destdir}}/usr/libexec/glpi"
+      cp -R glpi "${{targets.destdir}}/var/www/glpi"
+      install -m 0644 config/glpi/downstream.php "${{targets.destdir}}/var/www/glpi/inc/downstream.php"
+      install -m 0644 config/php/glpi.ini "${{targets.destdir}}/etc/php/conf.d/99-glpi.ini"
+      install -m 0644 config/php/php-fpm.conf "${{targets.destdir}}/etc/glpi/php-fpm.conf"
+      install -m 0644 config/glpi/migrate.php config/glpi/cron.php "${{targets.destdir}}/usr/libexec/glpi/"
