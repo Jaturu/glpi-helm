@@ -1,6 +1,9 @@
 # glpi-helm
 
-[![CI](https://github.com/Jaturu/glpi-helm/actions/workflows/ci.yaml/badge.svg)](https://github.com/Jaturu/glpi-helm/actions/workflows/ci.yaml) [![Security status](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Jaturu/glpi-helm/main/docs/security-status.json)](docs/security-status.md)
+[![CI](https://github.com/Jaturu/glpi-helm/actions/workflows/ci.yaml/badge.svg)](https://github.com/Jaturu/glpi-helm/actions/workflows/ci.yaml)
+[![Vulnerabilities](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Jaturu/glpi-helm/main/docs/security-status.json)](docs/security-status.md)
+[![Rescanned](https://img.shields.io/github/last-commit/Jaturu/glpi-helm/main?path=docs%2Fsecurity-status.md&label=rescanned)](docs/security-status.md)
+[![Signed](https://img.shields.io/badge/signed-cosign%20keyless-blue)](docs/supply-chain.md#verifying-a-release-by-hand)
 
 A Helm chart and container image for running [GLPI](https://glpi-project.org/)
 on Kubernetes: non-root, read-only root filesystems, and compatible with the
@@ -15,6 +18,9 @@ Each image platform is scanned (Grype + Trivy) before release, signed keyless
 with cosign, and published with SBOM, scan reports and provenance. The OCI
 chart is signed too. See [Supply chain](docs/supply-chain.md) and the weekly
 [security status](docs/security-status.md).
+
+<!-- security-table:start -->
+<!-- security-table:end -->
 
 ## Quick start
 
@@ -66,15 +72,15 @@ The GLPI version is set in one place: `appVersion` in
 make version      # GLPI version from Chart.yaml
 make test         # lint + template unit tests + schema validation
 make test-image   # build the image and run its contract tests
-make scan         # the release vulnerability gates, locally
+make scan         # vulnerability report, locally
 make lint         # helm lint
 make docs         # regenerate charts/glpi/README.md (needs helm-docs)
 ```
 
-CI (`.github/workflows/ci.yaml`) runs the same tests and the vulnerability
-gates on every pull request. Merging to `main` runs `release.yaml`, which
+CI (`.github/workflows/ci.yaml`) runs the same tests and a vulnerability
+report on every pull request. Merging to `main` runs `release.yaml`, which
 publishes the image when `image/` or `appVersion` changed, and the chart when
-its `version` was bumped. `rescan.yaml` re-scans the published image weekly.
+its `version` was bumped. `rescan.yaml` re-scans the published image weekly and after each release.
 Dependabot keeps actions, the base image and test tooling current.
 
 `charts/glpi/README.md` is generated. Edit `README.md.gotmpl` or the

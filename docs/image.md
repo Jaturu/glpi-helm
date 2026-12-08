@@ -146,15 +146,15 @@ Other build args, rarely changed:
    `PHP_PACKAGES` in the Dockerfile.
 4. `make test-all`: unit, schema and image tests (see
    [Testing](testing.md)).
-5. If the Trivy gate warns that a scanned file is too large, update the
+5. If the Trivy scan warns that a scanned file is too large, update the
    `skip-files` list in `trivy.yaml`. The names of GLPI's bundled scripts
    change between releases.
 6. Commit. CI builds and publishes the image and the chart.
 
 ## Publishing and verification
 
-Releases are built per architecture on native runners, gated by Grype and
-Trivy scans, signed keyless with cosign, and published with SBOMs, scan reports
+Releases are built per architecture on native runners, scanned by Grype and
+Trivy, signed keyless with cosign, and published with SBOMs, scan reports
 and provenance. Tags, verification commands and the reasoning behind the
 pipeline are in [Supply chain](supply-chain.md). Whether the current release
 has open findings is on the [security status](security-status.md) page.

@@ -11,7 +11,7 @@ mistake.
 | Report scripts | `make test-scripts` | python3, pytest, ruff | The release report and security status renderers |
 | nginx config | `make test-nginx` | helm, docker, python3 + PyYAML | The rendered nginx config passes `nginx -t` in the nginx image, and what PHP receives for each `remoteUserAuth` mode, including the startup key checks |
 | Image contract | `make test-image` | docker | The image provides what the chart relies on |
-| Vulnerability gates | `make scan` | docker, grype, trivy | The release gates (fixable High and Critical), against the local image |
+| Vulnerability report | `make scan` | docker, grype, trivy | Fixable findings in the local image. Never fails on one |
 
 `make test` runs lint + unit + schema (seconds, no image). `make test-all`
 runs everything except `scan`.
@@ -119,7 +119,7 @@ request and push to `main`:
 |-----|------|
 | `lint` | shellcheck, hadolint (checksum-pinned binary), ruff, report-script tests |
 | `chart` | lint, unit tests, schema validation, chart README check, Trivy secret/misconfig scan of the tree (renders the chart). On pull requests also `ct lint` (Chart.yaml schema, yamllint, chart version bump required when the chart changed) |
-| `image (amd64)`, `image (arm64)` | Native build, image contract tests, then the release gates: Syft SBOM, Grype (fixable High+), Trivy (fixable HIGH/CRITICAL) |
+| `image (amd64)`, `image (arm64)` | Native build, image contract tests, then a report of fixable findings from Grype and Trivy that never blocks |
 
 All actions are pinned by commit SHA with the version in a comment. Dependabot
 updates both weekly. `ct.yaml` configures
