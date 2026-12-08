@@ -1,79 +1,99 @@
 # The container image
 
-`ghcr.io/jaturu/glpi` is built from [`image/`](../image) in this repository
-specifically for this chart. It contains GLPI, php-fpm and the PHP CLI, and
-nothing else. The nginx sidecar uses the upstream `nginxinc/nginx-unprivileged`
-image.
+`ghcr.io/jaturu/glpi` is built from [`image/`](../image). It contains GLPI,
+php-fpm and the PHP CLI, and nothing else. A web server in front serves the static
+files and passes PHP requests to it. The [Compose example](../compose) and the Helm
+chart both use `nginxinc/nginx-unprivileged`.
 
 ## Contents
 
 | Item | Value |
 |------|-------|
-| Base | `alpine:3.24` |
-| PHP | Alpine's `php84`, `php84-fpm` and the extensions listed below |
-| GLPI | The release named by `appVersion` in `charts/glpi/Chart.yaml` |
+| Base | [Wolfi](https://github.com/wolfi-dev/os), assembled with apko |
+| PHP | Wolfi's `php-8.5` and `php-8.5-fpm`, with one package per extension |
+| GLPI | The release in [`image/VERSION`](../image/VERSION) |
 | Runs as | uid/gid 33 |
 | Listens | php-fpm FastCGI on `127.0.0.1:9000` only |
 | App path | `/var/www/glpi` |
 | Data path | `/var/glpi` (`config/`, `files/`, `logs/`, `marketplace/`) |
-| Command | `php-fpm --nodaemonize --force-stderr` |
+| Command | `php-fpm --nodaemonize --force-stderr --fpm-config /etc/glpi/php-fpm.conf` |
 
-The image ships no web server, no compiler toolchain and no Composer.
+The image has no shell, web server, compiler, Composer or package manager. Run
+GLPI's commands directly, for example `php bin/console list`.
+
+The `-dev` variant is the same image with BusyBox and apk added. Use it to look
+around in a container, not in production.
+
+Builds `12.0.2-1` and `12.0.2-2` are Alpine with PHP 8.4. They run as the same
+uid with the same paths, so existing volumes work unchanged.
+
+### Scripts
+
+Two PHP scripts do what would otherwise need a shell. Both run from `/var/www/glpi`,
+the image's working directory, with the same data volume as php-fpm.
+
+| Script | Does | Environment |
+|--------|------|-------------|
+| `/usr/libexec/glpi/migrate.php` | Installs GLPI into an empty database or updates an existing one. Writes `config_db.php` and sets the site URL. Run it before php-fpm starts | `GLPI_DB_HOST`, `GLPI_DB_NAME`, `GLPI_DB_USER`, `GLPI_DB_PASSWORD`, and optionally `GLPI_DB_PORT` (3306), `GLPI_DEFAULT_LANGUAGE` (`en_GB`) and `GLPI_URL` |
+| `/usr/libexec/glpi/cron.php` | Runs GLPI's automatic actions in a loop | `CRON_INTERVAL` in seconds (60) |
 
 ### PHP extensions
 
-GLPI 12 supports PHP 8.3 to 8.5. The list below comes from
+GLPI 12.0.3 supports PHP 8.3 to 8.6. The list below comes from
 `src/Glpi/System/RequirementsManager.php` in the GLPI source.
 
 | Group | Extensions |
 |-------|------------|
 | Required | bcmath, curl, dom, fileinfo, filter, gd, intl, libxml, mbstring, mysqli, openssl, session, simplexml, sodium, tokenizer, xmlreader, xmlwriter, zlib |
 | Recommended | bz2, ctype, exif, iconv, ldap, opcache, phar, posix, zip |
+| For `cron.php` | pcntl |
 
-Alpine compiles filter, hash, json, libxml and zlib into PHP. Each of the
-others is its own `php84-<name>` package, named in the `PHP_PACKAGES` build
-arg.
+Wolfi compiles filter, hash, json, libxml, opcache, session, tokenizer and zlib
+into PHP. Each of the others is its own `php-8.5-<name>` package, listed in
+[`glpi.yaml`](../image/glpi.yaml).
 
-## Version: one source
+## Version
 
-The GLPI version is set only in `charts/glpi/Chart.yaml`:
+`image/VERSION` names the GLPI release. `image/build.sh` writes it into the package
+recipe. The recipe also pins the SHA-256 of the release archive. A build fails if
+the version and the checksum disagree, so a replaced archive or a forgotten
+checksum update cannot produce an image.
 
-```yaml
-appVersion: "12.0.2"
-```
-
-- The Dockerfile's `GLPI_VERSION` build arg has no default. A build without
-  it fails immediately.
-- `make image` and CI read `appVersion` and pass it as the build arg and the
-  image tag.
-- The chart's `image.tag` defaults to `appVersion`.
-
-So the chart's default image is always the image built from the same GLPI
-release.
+The chart has its own setting. `appVersion` in `charts/glpi/Chart.yaml` names the
+published image it deploys, and `image.tag` defaults to it.
 
 ## How it is built
 
-The [Dockerfile](../image/Dockerfile) has two stages.
+[`image/build.sh`](../image/build.sh) runs melange and apko from Chainguard's
+images, both pinned by digest.
 
-build
+melange builds one `glpi` apk per architecture from
+[`glpi.yaml`](../image/glpi.yaml):
 
 1. Downloads the release archive `glpi-<version>.tgz` from the GLPI project's
-   GitHub releases. The archive already contains `vendor/` and the compiled
-   front-end assets, so no Composer or Node step is needed.
-2. Makes the tree root-owned, removes the in-tree `files/` and `marketplace/`
-   directories, and checks the archive holds the expected version.
-3. Adds [`inc/downstream.php`](../image/glpi/downstream.php), GLPI's hook for
+   GitHub releases and checks it against the pinned SHA-256. The archive already
+   contains `vendor/` and the compiled front-end assets, so no Composer or Node
+   step is needed.
+2. Removes the in-tree `files/` and `marketplace/` directories and checks the
+   archive holds the expected version.
+3. Removes the JavaScript source maps, about 80 MB that only help to debug
+   minified code. Their lines also go from GLPI's file manifest, so its source
+   integrity check still reports real changes only.
+4. Adds [`inc/downstream.php`](../image/glpi/downstream.php), GLPI's hook for
    packagers, which moves the data paths to `/var/glpi`.
+5. Adds the PHP configuration described below and the two scripts.
 
-runtime
+GLPI's integrity check lists `inc/downstream.php` as added. That is expected.
 
-1. Applies pending Alpine package updates, installs PHP, php-fpm and the
-   extension packages, removes Alpine's default fpm pool, and verifies the
-   key extensions load.
-2. Installs the image's PHP configuration (below).
-3. Copies the application in, owned by root. Only `/var/glpi` is owned by
+apko assembles the image from [`glpi.apko.yaml`](../image/glpi.apko.yaml):
+
+1. Resolves every package to an exact version and checksum in a lock file.
+2. Installs them with the application owned by root. Only `/var/glpi` belongs to
    uid 33.
-4. Switches to uid 33.
+3. Writes an SPDX SBOM per architecture.
+
+The same commit, signing key and Wolfi packages give a byte-identical apk. Each
+release includes its lock files as `apko.lock.json` and `apko-dev.lock.json`.
 
 ## Data paths
 
@@ -96,13 +116,13 @@ depend on them.
 
 | Order | File | Set by |
 |-------|------|--------|
-| 1 | `/etc/php84/php.ini` | Alpine defaults |
-| 2 | `/etc/php84/conf.d/99-glpi.ini` | Image: upload limits (50M), memory, session cookie flags, opcache, `expose_php = Off` |
+| 1 | `/etc/php/php.ini` | Wolfi defaults |
+| 2 | `/etc/php/conf.d/99-glpi.ini` | Image: upload limits (50M), memory, session cookie flags, opcache, `expose_php = Off` |
 | 3 | `/etc/glpi/php.d/*.ini` | Chart: upload limits from `glpi.uploadLimitMB`, timezone, `session.cookie_secure`, plus `php.extraIni` |
 
 `PHP_INI_SCAN_DIR=":/etc/glpi/php.d"` appends directory 3 to the built-in
 scan path. Later files win, so the chart's values override the image's
-without depending on the PHP version in the path. Alpine uses one `php.ini`
+without depending on the PHP version in the path. Wolfi uses one `php.ini`
 and one `conf.d` for both php-fpm and the CLI, so `bin/console` and cron see
 the same settings as the web requests.
 
@@ -121,39 +141,31 @@ picked up at the next pod restart.
 ## Building locally
 
 ```console
-make version        # prints the GLPI version from Chart.yaml
-make image          # builds glpi:dev and ghcr.io/jaturu/glpi:<version>
-make test-image     # build + contract tests (see Testing)
+make version        # prints the GLPI version from image/VERSION
+make image          # builds glpi:local and ghcr.io/jaturu/glpi:<version>, each with -dev
+make test-image     # build, contract tests and the Compose example (see Testing)
 ```
 
-Other build args, rarely changed:
-
-| Arg | Default | Purpose |
-|-----|---------|---------|
-| `ALPINE_VERSION` | `3.24` | Alpine release for both stages |
-| `PHP_VERSION` | `84` | Alpine's PHP package suffix. Must be a PHP version GLPI supports |
-| `PHP_PACKAGES` | see the Dockerfile | Extension packages, without the `php84-` prefix |
-| `GLPI_RELEASES` | `https://github.com/glpi-project/glpi/releases/download` | Where the release archive is fetched from |
+The PHP version is `vars.php` in `glpi.yaml`. It is the one in GLPI's own Docker
+image.
 
 ## Releasing a new GLPI version
 
 1. Read the GLPI release notes, especially for changed requirements (PHP
    version, extensions). `GLPI_MIN_PHP` and `GLPI_MAX_PHP` in
    `src/autoload/constants.php` give the supported PHP range.
-2. Edit `appVersion` in `charts/glpi/Chart.yaml` and bump the chart
-   `version`.
-3. If requirements changed, adjust `PHP_VERSION`, `ALPINE_VERSION` or
-   `PHP_PACKAGES` in the Dockerfile.
-4. `make test-all`: unit, schema and image tests (see
-   [Testing](testing.md)).
-5. If the Trivy scan warns that a scanned file is too large, update the
-   `skip-files` list in `trivy.yaml`. The names of GLPI's bundled scripts
-   change between releases.
-6. Commit. CI builds and publishes the image and the chart.
+2. Edit `image/VERSION`. In `image/glpi.yaml`, set `vars.sha256` to the checksum
+   GitHub shows for the new archive and `vars.released` to its date.
+3. If requirements changed, adjust `vars.php` or the extension list in
+   `image/glpi.yaml`.
+4. Update the image tag in `compose/`, then run `make test-image`.
+5. Merge. The `image` workflow publishes the image.
+6. Then edit `appVersion` in `charts/glpi/Chart.yaml`, bump the chart `version` and
+   run `make test`. Merging that releases the chart.
 
 ## Publishing and verification
 
-Releases are built per architecture on native runners, scanned by Grype and
+Packages are built per architecture on native runners. Images are scanned by Grype and
 Trivy, signed keyless with cosign, and published with SBOMs, scan reports
 and provenance. Tags, verification commands and the reasoning behind the
 pipeline are in [Supply chain](supply-chain.md). Whether the current release
@@ -171,5 +183,5 @@ this image's contract:
 - runs as a non-root uid that can write `/var/glpi` (adjust
   `podSecurityContext` if it isn't 33),
 - PHP scans `/etc/glpi/php.d` after its own configuration,
-- `php bin/console` and `php front/cron.php` available for the migrate init
-  container and the cron container.
+- for charts before 0.3.0, a POSIX `sh` with `cp`, `mkdir` and `sleep`,
+- from chart 0.3.0 on, the two scripts in `/usr/libexec/glpi`.
