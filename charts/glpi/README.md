@@ -235,7 +235,7 @@ Kubernetes: `>=1.29.0-0`
 | nginx.extraVolumes | list | `[]` | Extra pod volumes for nginx (full Volume objects). Mount them with nginx.extraVolumeMounts. |
 | nginx.image.digest | string | `""` | Optional nginx image digest (sha256:...). Takes precedence over tag. |
 | nginx.image.pullPolicy | string | `"IfNotPresent"` | nginx image pull policy. |
-| nginx.image.repository | string | `"docker.io/nginxinc/nginx-unprivileged"` | nginx sidecar image repository. |
+| nginx.image.repository | string | `"docker.io/nginx/nginx-unprivileged"` | nginx sidecar image repository. |
 | nginx.image.tag | string | `"1.30-alpine"` | nginx sidecar image tag (1.30 = current stable branch). |
 | nginx.port | int | `8080` | Container port nginx listens on (unprivileged, >1024). |
 | nodeSelector | object | `{}` | Node selector for the GLPI pod. |

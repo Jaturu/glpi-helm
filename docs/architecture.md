@@ -35,7 +35,7 @@ For every configurable value see the
 
 | Workload | Kind | Image |
 |----------|------|-------|
-| GLPI | Deployment, `Recreate` strategy | `ghcr.io/jaturu/glpi` (php-fpm, cron) + `nginxinc/nginx-unprivileged` |
+| GLPI | Deployment, `Recreate` strategy | `ghcr.io/jaturu/glpi` (php-fpm, cron) + `nginx/nginx-unprivileged` |
 | MariaDB (optional) | StatefulSet, 1 replica | `mariadb` (official) |
 
 ### Why separate containers

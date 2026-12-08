@@ -66,6 +66,10 @@ The image has no shell. Backup jobs and scripts that run `sh`, `tar` or `tail` i
 the `glpi` container stop working. [Backup and restore](database.md#back-up) has
 the replacement. `php bin/console` commands work as before.
 
+The nginx image now comes from `docker.io/nginx/nginx-unprivileged`. The old location,
+`nginxinc/nginx-unprivileged`, no longer gets updates. If you mirror images or set
+`nginx.image.repository`, change it to the new name.
+
 GLPI 12.0.3 fixes security issues. See the
 [release notes](https://github.com/glpi-project/glpi/releases/tag/12.0.3).
 
