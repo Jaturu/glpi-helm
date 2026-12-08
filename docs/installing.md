@@ -28,7 +28,7 @@ The settings a typical install changes:
 
 ```yaml
 image:
-  tag: 12.0.2-1                    # pin a build. The default follows <appVersion>
+  tag: 12.0.3-1                    # pin a build. The default follows <appVersion>
 
 glpi:
   url: https://glpi.example.com

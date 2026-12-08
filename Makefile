@@ -10,7 +10,7 @@ LOCAL_TAG   ?= glpi:local
 
 .PHONY: version image lint docs docs-check scan \
         test test-unit test-schema test-scripts lint-files \
-        test-image test-nginx test-all
+        test-image test-nginx test-install test-upgrade test-all
 
 version:            ## Print the GLPI version the image is built from
 > @echo $(VERSION)
@@ -44,6 +44,12 @@ test-image: image   ## Build the image, run its contract tests and the Compose e
 test-nginx:         ## Run the rendered nginx config in the nginx image next to php-fpm (docker)
 > tests/nginx-test.sh
 
+test-install:       ## End-to-end install on a throwaway kind cluster
+> tests/install.sh
+
+test-upgrade:       ## Install the latest published release, upgrade to this checkout
+> FROM_PUBLISHED=1 tests/install.sh
+
 test-scripts:       ## Release-report script tests + ruff (pip install -r requirements-dev.txt)
 > python3 -m pytest -q
 > ruff check scripts tests/scripts
@@ -56,4 +62,4 @@ scan: image         ## Vulnerability report, locally: fixable High+ findings (Gr
 > syft -q $(LOCAL_TAG) -o cyclonedx-json=sbom.cyclonedx.json
 > trivy sbom --severity HIGH,CRITICAL --ignore-unfixed sbom.cyclonedx.json
 
-test-all: test lint-files test-scripts test-nginx test-image   ## Everything
+test-all: test lint-files test-scripts test-nginx test-image test-install test-upgrade   ## Everything

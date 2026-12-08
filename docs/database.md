@@ -135,12 +135,19 @@ kubectl -n glpi exec statefulset/desk-glpi-mariadb -- \
   > glpi-$(date +%F).sql
 
 # 2. Data volume, without sessions, cache and temporary files
-kubectl -n glpi exec deploy/desk-glpi -c glpi -- \
+kubectl -n glpi apply -f data-shell.yaml
+kubectl -n glpi wait --for=condition=Ready pod/glpi-data-shell
+kubectl -n glpi exec glpi-data-shell -- \
   tar -C /var/glpi -czf - \
       --exclude files/_sessions --exclude files/_cache --exclude files/_tmp \
       config files marketplace \
   > glpi-data-$(date +%F).tar.gz
+kubectl -n glpi delete pod glpi-data-shell
 ```
+
+The GLPI image has no shell or `tar`, so step 2 uses a temporary pod on the same
+volume, [`data-shell.yaml`](data-shell.yaml). Before chart 0.3.0 `tar` ran in the
+`glpi` container. Change backup jobs that still do that.
 
 `--single-transaction` gives a consistent dump without locking GLPI out.
 The two archives contain everything needed to rebuild the instance, including
@@ -164,8 +171,11 @@ kubectl -n glpi exec -i statefulset/desk-glpi-mariadb -- \
   < glpi-<date>.sql
 
 # Data volume, including glpicrypt.key
-kubectl -n glpi exec -i deploy/desk-glpi -c glpi -- \
+kubectl -n glpi apply -f data-shell.yaml
+kubectl -n glpi wait --for=condition=Ready pod/glpi-data-shell
+kubectl -n glpi exec -i glpi-data-shell -- \
   tar -C /var/glpi -xzf - < glpi-data-<date>.tar.gz
+kubectl -n glpi delete pod glpi-data-shell
 
 # Restart: migrate rewrites config_db.php for this release's database and
 # updates the schema if the backup came from an older GLPI

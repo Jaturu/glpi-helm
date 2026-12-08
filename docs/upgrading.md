@@ -54,6 +54,21 @@ kubectl -n glpi logs deploy/desk-glpi -c wait-for-database
 kubectl -n glpi logs deploy/desk-glpi -c migrate
 ```
 
+### GLPI 12.0.3 (chart 0.3.0)
+
+Back up the database and the data volume first. See
+[Backup and restore](database.md#back-up).
+
+GLPI 12.0.3 needs chart 0.3.0, and chart 0.3.0 needs an image from 12.0.3 on. If you
+set `image.tag` or `image.digest`, change it in the same upgrade.
+
+The image has no shell. Backup jobs and scripts that run `sh`, `tar` or `tail` in
+the `glpi` container stop working. [Backup and restore](database.md#back-up) has
+the replacement. `php bin/console` commands work as before.
+
+GLPI 12.0.3 fixes security issues. See the
+[release notes](https://github.com/glpi-project/glpi/releases/tag/12.0.3).
+
 ### Pinning or overriding the version
 
 `image.tag` defaults to the chart's `appVersion`. Setting it explicitly pins
@@ -62,11 +77,8 @@ taking chart fixes:
 
 ```yaml
 image:
-  tag: 12.0.2
+  tag: 12.0.3-1
 ```
-
-Images from 12.0.3 on have no shell and need chart 0.3.0 or later. Earlier charts
-run shell commands in the image and fail to start with them.
 
 For a fully reproducible deployment, set `image.digest` instead. It takes
 precedence over the tag.

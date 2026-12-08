@@ -58,8 +58,8 @@ stored encrypted in the database like the SMTP one.
 Mail activity and errors go to GLPI's own log files on the data volume:
 
 ```console
-kubectl -n glpi exec deploy/desk-glpi -c glpi -- tail -n 50 /var/glpi/logs/mail-error.log
-kubectl -n glpi exec deploy/desk-glpi -c glpi -- tail -n 50 /var/glpi/logs/cron.log
+kubectl -n glpi exec deploy/desk-glpi -c glpi -- php -r 'readfile("/var/glpi/logs/mail-error.log");' | tail -n 50
+kubectl -n glpi exec deploy/desk-glpi -c glpi -- php -r 'readfile("/var/glpi/logs/cron.log");' | tail -n 50
 ```
 
 The queue itself is visible under Administration > Notification queue, and

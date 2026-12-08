@@ -1,6 +1,6 @@
 # glpi
 
-![Version: 0.2.0](https://img.shields.io/badge/Version-0.2.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 12.0.2](https://img.shields.io/badge/AppVersion-12.0.2-informational?style=flat-square)
+![Version: 0.3.0](https://img.shields.io/badge/Version-0.3.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 12.0.3](https://img.shields.io/badge/AppVersion-12.0.3-informational?style=flat-square)
 
 GLPI IT asset management and service desk on a non-root php-fpm image with an nginx-unprivileged sidecar, optional built-in MariaDB (official image), and Gateway API HTTPRoute support.
 
@@ -30,7 +30,7 @@ Kubernetes `restricted` Pod Security Standard.
 ## Installing
 
 ```console
-helm repo add glpi https://jaturu.github.io/glpi-helm
+helm repo add glpi https://jaturu.github.io/glpi-wolfi
 helm repo update
 helm install desk glpi/glpi \
   --namespace glpi --create-namespace \
@@ -40,7 +40,7 @@ helm install desk glpi/glpi \
 Or install straight from the OCI registry, without `helm repo add`:
 
 ```console
-helm install desk oci://ghcr.io/jaturu/charts/glpi --version 0.2.0 \
+helm install desk oci://ghcr.io/jaturu/charts/glpi --version 0.3.0 \
   --namespace glpi --create-namespace \
   --set glpi.url=https://glpi.example.com
 ```
@@ -53,7 +53,7 @@ The first login is `glpi` / `glpi`. GLPI ships four default accounts (`glpi`,
 immediately.
 
 For a production install, follow
-[Installing](https://github.com/Jaturu/glpi-helm/blob/main/docs/installing.md).
+[Installing](https://github.com/Jaturu/glpi-wolfi/blob/main/docs/installing.md).
 
 ### Example: Gateway API
 
@@ -121,7 +121,7 @@ remoteUserAuth:
 
 Then enable automatic authentication with `REMOTE_USER` in GLPI, under Setup >
 Authentication > Other authentication methods. See
-[Sign-in proxy](https://github.com/Jaturu/glpi-helm/blob/main/docs/exposure.md#sign-in-proxy)
+[Sign-in proxy](https://github.com/Jaturu/glpi-wolfi/blob/main/docs/exposure.md#sign-in-proxy)
 for the address check (`allowFrom`), key rules and caveats.
 
 ## Data to back up
@@ -135,20 +135,20 @@ in time:
   (LDAP, mail collectors, API tokens). Without that file those values cannot
   be recovered.
 
-See [Backup and restore](https://github.com/Jaturu/glpi-helm/blob/main/docs/database.md#backup-and-restore).
+See [Backup and restore](https://github.com/Jaturu/glpi-wolfi/blob/main/docs/database.md#backup-and-restore).
 
 ## Guides
 
 | Guide | Covers |
 |-------|--------|
-| [Installing](https://github.com/Jaturu/glpi-helm/blob/main/docs/installing.md) | A production install behind a gateway, from namespace to first login |
-| [Architecture](https://github.com/Jaturu/glpi-helm/blob/main/docs/architecture.md) | Pod layout, startup sequence, volumes, security model, probes |
-| [Database](https://github.com/Jaturu/glpi-helm/blob/main/docs/database.md) | Built-in vs external database, secrets and keys, backup and restore |
-| [Exposure](https://github.com/Jaturu/glpi-helm/blob/main/docs/exposure.md) | HTTPRoute and Ingress, TLS, trusted proxies, upload size limits, sign-in proxy |
-| [Email](https://github.com/Jaturu/glpi-helm/blob/main/docs/email.md) | Sending and receiving mail, configured in the GLPI UI |
-| [Upgrading](https://github.com/Jaturu/glpi-helm/blob/main/docs/upgrading.md) | GLPI and MariaDB upgrades, plugins, what uninstall leaves behind |
-| [Image](https://github.com/Jaturu/glpi-helm/blob/main/docs/image.md) | How the container image is built and versioned |
-| [Testing](https://github.com/Jaturu/glpi-helm/blob/main/docs/testing.md) | Unit, schema and image tests |
+| [Installing](https://github.com/Jaturu/glpi-wolfi/blob/main/docs/installing.md) | A production install behind a gateway, from namespace to first login |
+| [Architecture](https://github.com/Jaturu/glpi-wolfi/blob/main/docs/architecture.md) | Pod layout, startup sequence, volumes, security model, probes |
+| [Database](https://github.com/Jaturu/glpi-wolfi/blob/main/docs/database.md) | Built-in vs external database, secrets and keys, backup and restore |
+| [Exposure](https://github.com/Jaturu/glpi-wolfi/blob/main/docs/exposure.md) | HTTPRoute and Ingress, TLS, trusted proxies, upload size limits, sign-in proxy |
+| [Email](https://github.com/Jaturu/glpi-wolfi/blob/main/docs/email.md) | Sending and receiving mail, configured in the GLPI UI |
+| [Upgrading](https://github.com/Jaturu/glpi-wolfi/blob/main/docs/upgrading.md) | GLPI and MariaDB upgrades, plugins, what uninstall leaves behind |
+| [Image](https://github.com/Jaturu/glpi-wolfi/blob/main/docs/image.md) | How the container image is built and versioned |
+| [Testing](https://github.com/Jaturu/glpi-wolfi/blob/main/docs/testing.md) | Unit, schema and image tests |
 
 ## Uninstalling
 
@@ -158,7 +158,7 @@ helm uninstall desk -n glpi
 
 By design this keeps the MariaDB Secret, the GLPI data PVC and the MariaDB
 data PVC. Delete them explicitly to remove all data. See
-[Upgrading](https://github.com/Jaturu/glpi-helm/blob/main/docs/upgrading.md#uninstalling).
+[Upgrading](https://github.com/Jaturu/glpi-wolfi/blob/main/docs/upgrading.md#uninstalling).
 
 ## Requirements
 
@@ -270,4 +270,4 @@ Kubernetes: `>=1.29.0-0`
 | tolerations | list | `[]` | Tolerations for the GLPI pod. |
 
 ----------------------------------------------
-Autogenerated from chart metadata using [helm-docs v1.14.2](https://github.com/norwoodj/helm-docs/releases/v1.14.2)
+Autogenerated from chart metadata using [helm-docs v1.15.1](https://github.com/norwoodj/helm-docs/releases/v1.15.1)

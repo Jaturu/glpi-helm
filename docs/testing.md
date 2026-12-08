@@ -11,13 +11,12 @@ mistake.
 | Report scripts | `make test-scripts` | python3, pytest, ruff | The release report, security status and release watch scripts |
 | nginx config | `make test-nginx` | helm, docker, python3 + PyYAML | The rendered nginx config passes `nginx -t` in the nginx image, and what PHP receives for each `remoteUserAuth` mode, including the startup key checks |
 | Image contract | `make test-image` | docker | The image and its `-dev` variant provide what the chart relies on, and the Compose example works |
+| Install test | `make test-install` | docker, kind, kubectl, helm | A real install works end to end on a throwaway cluster |
+| Upgrade test | `make test-upgrade` | as above | The latest published chart and image upgrade cleanly to this checkout |
 | Vulnerability report | `make scan` | docker, syft, grype, trivy | Fixable findings in the local image. Never fails on one |
 
 `make test` runs lint + unit + schema (seconds, no image). `make test-all`
 runs everything except `scan`.
-
-There is no automated install test on a cluster. `helm test` checks a real
-release after you install it (see below).
 
 ## Tool setup
 
@@ -30,7 +29,7 @@ helm plugin install https://github.com/helm-unittest/helm-unittest --version v1.
 # Helm 3:
 helm plugin install https://github.com/helm-unittest/helm-unittest --version v1.0.3
 
-brew install kubeconform shellcheck syft grype trivy
+brew install kubeconform kind shellcheck syft grype trivy
 
 # Report-script tooling, hash-pinned
 python3 -m venv .venv && .venv/bin/pip install --require-hashes -r requirements-dev.txt
@@ -107,6 +106,25 @@ header, that a wrong, partial, wrong-case or repeated key leaves the request
 anonymous, and that nginx refuses to start on an empty, placeholder, short or
 malformed key.
 
+## Install and upgrade tests
+
+[`tests/install.sh`](../tests/install.sh) uses a temporary kubeconfig, so it never
+touches your current kubectl context. It:
+
+1. creates a kind cluster that pulls the image named by `appVersion`. If that
+   version is not published yet, it builds the image and loads it instead
+2. installs into a namespace that enforces the `restricted` Pod Security Standard
+3. runs `helm test`
+4. upgrades with a config change. The encryption key and the database password must
+   stay the same, the pod must roll and `migrate` must update the existing database
+5. runs `helm test` again
+6. uninstalls and checks that the Secret and both PVCs were kept
+
+`make test-upgrade` starts from the latest published chart and its image instead.
+`PUBLISHED_VERSION=0.1.0` pins the starting version. `KEEP_CLUSTER=1` keeps the
+cluster, and `LOCAL_IMAGE=1` uses the image from `make image` even when that version
+is published.
+
 ## helm test
 
 The hook pod in
@@ -130,6 +148,10 @@ request and push to `main`:
 | `lint` | shellcheck, ruff, report-script tests |
 | `chart` | lint, unit tests, schema validation, chart README check, Trivy secret/misconfig scan of the tree (renders the chart). On pull requests also `ct lint` (Chart.yaml schema, yamllint, chart version bump required when the chart changed) |
 | `image (amd64)`, `image (arm64)` | Native build, image contract tests, the Compose example, an offline rebuild of the apk, then a report of fixable findings from Grype and Trivy that never blocks |
+
+[`.github/workflows/install.yaml`](../.github/workflows/install.yaml) runs the
+install and upgrade tests on pull requests and pushes to `main` that touch `charts/`
+or the test itself, weekly on Mondays, and by hand.
 
 All actions are pinned by commit SHA with the version in a comment. Dependabot
 updates both weekly. `ct.yaml` configures
