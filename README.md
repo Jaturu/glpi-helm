@@ -18,6 +18,10 @@ filesystem and has no shell or package manager.
 ## Image tags
 
 <!-- image-tags:start -->
+| GLPI | Moving tags | Newest fixed tag | PHP | Base | Built |
+|---|---|---|---|---|---|
+| 12.0.3 | `12.0.3`, `latest` | `12.0.3-1` | 8.5.13 | Wolfi | 2026-12-08 |
+| 12.0.2 | `12.0.2` | `12.0.2-2` | 8.4.28 | Alpine 3.24.4 | 2026-11-22 |
 <!-- image-tags:end -->
 
 A fixed tag never moves. A moving tag follows each rebuild of that GLPI version.
@@ -35,6 +39,15 @@ is published. [Rebuilding a release](docs/rebuilding.md) shows how to repeat tha
 yourself.
 
 <!-- security-table:start -->
+| Image | Critical | High | Medium | Low |
+|---|---|---|---|---|
+| **`ghcr.io/jaturu/glpi:12.0.3-1`** | **0** | **0** | **0** | **0** |
+| `ghcr.io/jaturu/glpi:12.0.2-2` | 0 | 12 | 8 | 3 |
+| `php:8.5-fpm-alpine` | 0 | 4 | 3 | 0 |
+| `php:8.5-fpm` | 9 | 55 | 51 | 9 |
+| **`cgr.dev/chainguard/php:latest-fpm`** | **0** | **0** | **0** | **0** |
+
+Known vulnerabilities for linux/amd64 found by Grype on 2026-12-08. Each one counts once. The rows with a GLPI version are whole images including the application. The others are stock PHP images with no application in them. Re-scanned weekly and after every release. [Full findings](docs/security-status.md) from Grype and Trivy.
 <!-- security-table:end -->
 
 ## Run it with Docker Compose
