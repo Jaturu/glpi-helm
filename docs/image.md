@@ -92,8 +92,8 @@ apko assembles the image from [`glpi.apko.yaml`](../image/glpi.apko.yaml):
    uid 33.
 3. Writes an SPDX SBOM per architecture.
 
-The same commit, signing key and Wolfi packages give a byte-identical apk. Each
-release includes its lock files as `apko.lock.json` and `apko-dev.lock.json`.
+The build packages are pinned, so a rebuild gives an apk with the same contents.
+[Rebuilding a release](rebuilding.md) has the commands to check one.
 
 ## Data paths
 
@@ -151,17 +151,23 @@ image.
 
 ## Releasing a new GLPI version
 
+The `watch` workflow looks for a new GLPI release every day and opens a pull
+request. It updates `image/VERSION`, the checksum and date of the release archive,
+the build packages and the image tag in `compose/`.
+
 1. Read the GLPI release notes, especially for changed requirements (PHP
    version, extensions). `GLPI_MIN_PHP` and `GLPI_MAX_PHP` in
-   `src/autoload/constants.php` give the supported PHP range.
-2. Edit `image/VERSION`. In `image/glpi.yaml`, set `vars.sha256` to the checksum
-   GitHub shows for the new archive and `vars.released` to its date.
-3. If requirements changed, adjust `vars.php` or the extension list in
-   `image/glpi.yaml`.
-4. Update the image tag in `compose/`, then run `make test-image`.
-5. Merge. The `image` workflow publishes the image.
-6. Then edit `appVersion` in `charts/glpi/Chart.yaml`, bump the chart `version` and
+   `src/autoload/constants.php` give the supported PHP range. If requirements
+   changed, adjust `vars.php` or the extension list in `image/glpi.yaml`.
+2. Merge the pull request. The `image` workflow publishes the image.
+3. Then edit `appVersion` in `charts/glpi/Chart.yaml`, bump the chart `version` and
    run `make test`. Merging that releases the chart.
+
+To make the same changes by hand, run `python3 -m scripts.watch`. It needs the GitHub
+CLI. With `--pins` it updates the build packages without a new release.
+
+The pinned packages only build the apk. The image always gets Wolfi's newest
+packages, so a rebuild picks up security updates without changing the pins.
 
 ## Publishing and verification
 

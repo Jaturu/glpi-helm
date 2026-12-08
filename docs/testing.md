@@ -8,7 +8,7 @@ mistake.
 | Template unit tests | `make test-unit` | helm, helm-unittest plugin | Rendering logic: validation guards, derived limits, DB wiring, mounts, env, probes, security contexts, routes |
 | Schema validation | `make test-schema` | helm, kubeconform | Rendered manifests are valid Kubernetes / Gateway API objects, across several values scenarios |
 | File lint | `make lint-files` | shellcheck | Test, scan and image build scripts |
-| Report scripts | `make test-scripts` | python3, pytest, ruff | The release report and security status renderers |
+| Report scripts | `make test-scripts` | python3, pytest, ruff | The release report, security status and release watch scripts |
 | nginx config | `make test-nginx` | helm, docker, python3 + PyYAML | The rendered nginx config passes `nginx -t` in the nginx image, and what PHP receives for each `remoteUserAuth` mode, including the startup key checks |
 | Image contract | `make test-image` | docker | The image and its `-dev` variant provide what the chart relies on, and the Compose example works |
 | Vulnerability report | `make scan` | docker, syft, grype, trivy | Fixable findings in the local image. Never fails on one |
@@ -129,7 +129,7 @@ request and push to `main`:
 |-----|------|
 | `lint` | shellcheck, ruff, report-script tests |
 | `chart` | lint, unit tests, schema validation, chart README check, Trivy secret/misconfig scan of the tree (renders the chart). On pull requests also `ct lint` (Chart.yaml schema, yamllint, chart version bump required when the chart changed) |
-| `image (amd64)`, `image (arm64)` | Native build, image contract tests, the Compose example, then a report of fixable findings from Grype and Trivy that never blocks |
+| `image (amd64)`, `image (arm64)` | Native build, image contract tests, the Compose example, an offline rebuild of the apk, then a report of fixable findings from Grype and Trivy that never blocks |
 
 All actions are pinned by commit SHA with the version in a comment. Dependabot
 updates both weekly. `ct.yaml` configures
