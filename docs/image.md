@@ -3,7 +3,7 @@
 `ghcr.io/jaturu/glpi` is built from [`image/`](../image). It contains GLPI,
 php-fpm and the PHP CLI, and nothing else. A web server in front serves the static
 files and passes PHP requests to it. The [Compose example](../compose) and the Helm
-chart both use `nginxinc/nginx-unprivileged`.
+chart both use `nginx/nginx-unprivileged`.
 
 ## Contents
 
