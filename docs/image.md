@@ -161,7 +161,7 @@ the build packages and the image tag in `compose/`.
    changed, adjust `vars.php` or the extension list in `image/glpi.yaml`.
 2. Merge the pull request. The `image` workflow publishes the image.
 3. Then edit `appVersion` in `charts/glpi/Chart.yaml`, bump the chart `version` and
-   run `make test`. Merging that releases the chart.
+   run `make test test-install test-upgrade`. Merging that releases the chart.
 
 To make the same changes by hand, run `python3 -m scripts.watch`. It needs the GitHub
 CLI. With `--pins` it updates the build packages without a new release.

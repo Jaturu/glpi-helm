@@ -44,17 +44,15 @@ spec:
         # Prepare writable paths under a read-only root filesystem:
         #  - public/ assets -> emptyDir served by nginx
         #  - the four data directories on the volume. GLPI creates what it
-        #    needs below them. mkdir -p leaves existing data untouched.
-        # cp -R, not -a: the volume root is a root-owned mount point, so a
-        # non-root cp cannot preserve timestamps/ownership on it.
+        #    needs below them. Existing data stays untouched.
         - name: copy-assets
           image: {{ $appImage }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
-          command: ["sh", "-c"]
-          args:
-            - >-
-              cp -R /var/www/glpi/public/. /public/ &&
-              mkdir -p /var/glpi/config /var/glpi/files /var/glpi/logs /var/glpi/marketplace
+          command:
+            - php
+            - -r
+            - |
+              {{- .Files.Get "files/copy-assets.php" | trimPrefix "<?php\n" | nindent 14 }}
           securityContext:
             {{- toYaml .Values.securityContext | nindent 12 }}
           resources:
@@ -91,11 +89,7 @@ spec:
         - name: migrate
           image: {{ $appImage }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
-          command:
-            - sh
-            - -c
-            - |
-              {{- .Files.Get "files/migrate.sh" | nindent 14 }}
+          command: ["php", "/usr/libexec/glpi/migrate.php"]
           securityContext:
             {{- toYaml .Values.securityContext | nindent 12 }}
           resources:
@@ -198,20 +192,11 @@ spec:
             {{- end }}
 
         {{- if .Values.cron.enabled }}
-        # GLPI's automatic actions. The trap lets the loop stop at once on
-        # SIGTERM instead of waiting out the termination grace period.
+        # GLPI's automatic actions, every CRON_INTERVAL seconds.
         - name: cron
           image: {{ $appImage }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
-          command:
-            - sh
-            - -c
-            - |
-              trap 'exit 0' TERM INT
-              while :; do
-                php front/cron.php || echo "cron run failed (exit $?)" >&2
-                sleep "$CRON_INTERVAL" & wait $!
-              done
+          command: ["php", "/usr/libexec/glpi/cron.php"]
           securityContext:
             {{- toYaml .Values.securityContext | nindent 12 }}
           resources:

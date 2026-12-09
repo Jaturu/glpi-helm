@@ -1,0 +1,38 @@
+# A pod with a shell and tar on GLPI's data volume, for backup and restore. The
+# GLPI image has neither. For release "desk", change the two names for another.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: glpi-data-shell
+spec:
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 33
+    runAsGroup: 33
+    fsGroup: 33
+    fsGroupChangePolicy: OnRootMismatch
+    seccompProfile: { type: RuntimeDefault }
+  # The volume is ReadWriteOnce, so run on the node that has it.
+  affinity:
+    podAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        - topologyKey: kubernetes.io/hostname
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/instance: desk
+              app.kubernetes.io/component: app
+  containers:
+    - name: shell
+      image: ghcr.io/jaturu/glpi:12.0.3-dev
+      command: ["sleep", "3600"]
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities: { drop: [ALL] }
+      volumeMounts:
+        - { name: data, mountPath: /var/glpi }
+  volumes:
+    - name: data
+      persistentVolumeClaim:
+        claimName: desk-glpi-data

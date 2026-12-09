@@ -116,6 +116,8 @@ released first and the chart follows.
 make test-image   # build the image, run its contract tests and the Compose example
 make test         # chart lint, template unit tests, schema validation
 make test-nginx   # the chart's nginx configuration in the nginx image
+make test-install # end-to-end install on a throwaway kind cluster
+make test-upgrade # install the latest published release, upgrade to this checkout
 make scan         # vulnerability report, locally
 make docs         # regenerate charts/glpi/README.md (needs helm-docs)
 ```

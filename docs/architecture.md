@@ -35,7 +35,7 @@ For every configurable value see the
 
 | Workload | Kind | Image |
 |----------|------|-------|
-| GLPI | Deployment, `Recreate` strategy | `ghcr.io/jaturu/glpi` (php-fpm, cron) + `nginxinc/nginx-unprivileged` |
+| GLPI | Deployment, `Recreate` strategy | `ghcr.io/jaturu/glpi` (php-fpm, cron) + `nginx/nginx-unprivileged` |
 | MariaDB (optional) | StatefulSet, 1 replica | `mariadb` (official) |
 
 ### Why separate containers
@@ -50,7 +50,7 @@ the pod. The only port the Service exposes is nginx's `http` port.
 
 GLPI's automatic actions (notifications, mail collection, cleanups) need the
 PHP CLI on a schedule. The `cron` container runs `php front/cron.php` in a
-loop from the same image. It sits in the GLPI pod because it needs the same
+loop with the image's `cron.php` script. It sits in the GLPI pod because it needs the same
 data volume, which is `ReadWriteOnce`. Set `cron.enabled: false` to drop it.
 
 ## Startup sequence
@@ -66,8 +66,8 @@ data volume, which is `ReadWriteOnce`. Set `cron.enabled: false` to drop it.
    `migrations.waitForDatabase.timeoutSeconds` (default 300). The script is
    [`charts/glpi/files/wait-for-database.php`](../charts/glpi/files/wait-for-database.php),
    run with the image's own PHP.
-3. `migrate` runs
-   [`charts/glpi/files/migrate.sh`](../charts/glpi/files/migrate.sh). If the
+3. `migrate` runs the image's
+   [`migrate.php`](../image/glpi/migrate.php). If the
    database holds no GLPI tables it runs `bin/console database:install`.
    Otherwise it runs `database:configure` followed by `database:update`, so
    an image upgrade migrates the schema before GLPI serves a request. When
