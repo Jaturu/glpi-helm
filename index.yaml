@@ -2,6 +2,32 @@ apiVersion: v1
 entries:
   glpi:
   - apiVersion: v2
+    appVersion: 12.0.3
+    created: "2026-12-09T00:19:26.009494016Z"
+    description: GLPI IT asset management and service desk on a non-root php-fpm image
+      with an nginx-unprivileged sidecar, optional built-in MariaDB (official image),
+      and Gateway API HTTPRoute support.
+    digest: 5d5bf31746381e7297c6ea1b32bba856b3f75b8287691d22f9d88c7168992322
+    home: https://github.com/Jaturu/glpi-wolfi
+    keywords:
+    - glpi
+    - itsm
+    - helpdesk
+    - asset-management
+    - inventory
+    kubeVersion: '>=1.29.0-0'
+    maintainers:
+    - name: Jaturu
+      url: https://github.com/Jaturu
+    name: glpi
+    sources:
+    - https://github.com/Jaturu/glpi-wolfi
+    - https://github.com/glpi-project/glpi
+    type: application
+    urls:
+    - https://github.com/Jaturu/glpi-wolfi/releases/download/glpi-0.3.0/glpi-0.3.0.tgz
+    version: 0.3.0
+  - apiVersion: v2
     appVersion: 12.0.2
     created: "2026-11-22T00:33:15.658825709Z"
     description: GLPI IT asset management and service desk on a non-root php-fpm image
@@ -53,4 +79,4 @@ entries:
     urls:
     - https://github.com/Jaturu/glpi-wolfi/releases/download/glpi-0.1.0/glpi-0.1.0.tgz
     version: 0.1.0
-generated: "2026-11-22T00:33:15.658834522Z"
+generated: "2026-12-09T00:19:26.009503981Z"
